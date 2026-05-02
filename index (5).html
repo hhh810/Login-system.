@@ -1,0 +1,159 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shopping List Pro+ Firebase Login</title>  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 420px;
+      margin: auto;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 6px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .login-btn { background: #3b82f6; color: white; }
+    .logout-btn { background: #ef4444; color: white; }
+    .add-btn { background: #22c55e; color: white; }
+
+    ul { list-style: none; padding: 0; }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px;
+      margin-top: 10px;
+      background: #334155;
+      border-radius: 6px;
+    }
+
+    .done { text-decoration: line-through; opacity: 0.6; }
+
+    .hidden { display: none; }
+
+    .badge {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+  </style>  <!-- Firebase CDN -->  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script></head>
+<body><div class="container">  <div class="badge">👨‍💻 Built by Emmanuel Karisa</div>  <!-- LOGIN -->  <div id="loginDiv">
+    <h2>Login 🔐</h2>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button class="login-btn" onclick="login()">Login / Register</button>
+  </div>  <!-- APP -->  <div id="appDiv" class="hidden">
+    <h2>Shopping List 🛒</h2>
+    <button class="logout-btn" onclick="logout()">Logout</button><input type="text" id="item-input" placeholder="Add item...">
+<button class="add-btn" onclick="addItem()">Add</button>
+
+<ul id="list"></ul>
+
+  </div></div><script>
+
+  // 🔥 FIREBASE CONFIG (WEKA YOUR OWN FROM FIREBASE CONSOLE)
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+
+  let items = JSON.parse(localStorage.getItem("shoppingList")) || [];
+
+  function save() {
+    localStorage.setItem("shoppingList", JSON.stringify(items));
+  }
+
+  function render() {
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+
+    items.forEach((item, i) => {
+      const li = document.createElement("li");
+
+      const span = document.createElement("span");
+      span.textContent = item.text;
+      if (item.done) span.classList.add("done");
+
+      span.onclick = () => {
+        items[i].done = !items[i].done;
+        save(); render();
+      };
+
+      const del = document.createElement("button");
+      del.textContent = "❌";
+      del.onclick = () => {
+        items.splice(i,1);
+        save(); render();
+      };
+
+      li.appendChild(span);
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+  }
+
+  function addItem() {
+    const input = document.getElementById("item-input");
+    if (!input.value.trim()) return;
+
+    items.push({ text: input.value, done:false });
+    input.value = "";
+    save(); render();
+  }
+
+  // 🔐 LOGIN (Firebase)
+  function login() {
+    const email = document.getElementById("email").value;
+    const pass = document.getElementById("password").value;
+
+    auth.signInWithEmailAndPassword(email, pass)
+      .catch(() => {
+        auth.createUserWithEmailAndPassword(email, pass);
+      });
+  }
+
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      document.getElementById("loginDiv").classList.add("hidden");
+      document.getElementById("appDiv").classList.remove("hidden");
+    } else {
+      document.getElementById("loginDiv").classList.remove("hidden");
+      document.getElementById("appDiv").classList.add("hidden");
+    }
+  });
+
+  function logout() {
+    auth.signOut();
+  }
+
+  render();
+
+</script>
+</body>
+</html>
